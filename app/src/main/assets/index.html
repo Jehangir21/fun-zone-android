@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FUN ZONE</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;padding:18px;
+background:linear-gradient(145deg,#10152e,#241342);
+color:white;font-family:Arial,sans-serif;
+min-height:100vh
+}
+header{
+display:flex;justify-content:space-between;
+align-items:center;color:#ffda55
+}
+h1{font-size:26px;margin:10px 0}
+small{color:#d4c8ff}
+.hero{
+background:linear-gradient(120deg,#7139cf,#35318a);
+padding:20px;border-radius:20px;
+margin:20px 0
+}
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px
+}
+button{
+border:0;border-radius:12px;
+padding:14px;color:white;
+background:#ffffff25;
+font-size:16px;font-weight:bold;
+touch-action:manipulation
+}
+.tile{
+min-height:135px;
+box-shadow:0 5px 12px #0004
+}
+.emoji{font-size:44px;display:block;margin-bottom:8px}
+.gold{
+background:#facc15;color:#20162e;
+width:100%;margin:15px 0
+}
+.board{
+display:grid;gap:6px;
+max-width:320px;margin:15px auto
+}
+.cell{aspect-ratio:1;padding:0;font-size:25px}
+canvas{
+width:100%;max-width:320px;
+display:block;margin:auto;
+border-radius:12px;background:#142035
+}
+.center{text-align:center}
+.controls{
+display:flex;justify-content:center;
+gap:10px;margin:12px 0
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎮 FUN ZONE</h1>
+<b>🪙 <span id="coins">0</span></b>
+</header>
+
+<main id="screen"></main>
+
+<script>
+const screen=document.getElementById('screen');
+let coins=0;
+try{coins=Number(localStorage.getItem('coins'))||0}catch(e){}
+let timer=null,session=0;
+
+const games=[
+['🏎️','Car Racing','#214e85'],
+['🫧','Bubble Pop','#873c83'],
+['🧠','Brain Quiz','#246b59'],
+['🧩','Memory Game','#a05b26'],
+['❌','Tic Tac Toe','#6248a4'],
+['🐍','Snake Game','#317b42']
+];
+
+function addRewardCoins(n){
+coins+=Number(n)||0;
+document.getElementById('coins').textContent=coins;
+try{localStorage.setItem('coins',coins)}catch(e){}
+}
+
+function stop(){
+clearInterval(timer);
+timer=null;
+session++;
+}
+
+function reward(){
+if(window.Android){
+Android.watchReward();
+}else{
+alert('Reward videos require the Android app.');
+}
+}
+
+function home(){
+stop();
+screen.innerHTML=`
+<small>PLAY • ENJOY • CHALLENGE</small>
+<div class="hero">
+<h2>🏆 Gaming Arena</h2>
+<p>Play games and collect virtual coins!</p>
+</div>
+<div class="grid">
+${games.map((g,i)=>`
+<button class="tile" style="background:${g[2]}"
+onclick="openGame(${i})">
+<span class="emoji">${g[0]}</span>
+${g[1]}<br><small>PLAY NOW</small>
+</button>`).join('')}
+</div>
+<button class="gold" onclick="reward()">
+▶ Watch video — Get 50 coins
+</button>
+<p class="center"><small>
+Virtual coins have no cash value.
+</small></p>`;
+}
+
+function openGame(i){
+stop();
+screen.innerHTML=`
+<button onclick="home()">‹ Home</button>
+<h2>${games[i][0]} ${games[i][1]}</h2>
+<div id="play"></div>`;
+const p=document.getElementById('play');
+[race,bubble,quiz,memory,tic,snake][i](p);
+}
+
+function finish(p,msg,n,i){
+stop();
+addRewardCoins(n);
+p.innerHTML=`
+<div class="center">
+<h1>🏆</h1>
+<h2>${msg}</h2>
+<p>+${n} virtual coins</p>
+<button class="gold" onclick="openGame(${i})">
+Play Again
+</button>
+<button onclick="home()">Home</button>
+</div>`;
+if(window.Android)Android.gameFinished();
+}
+
+function quiz(p){
+let k=0,score=0;
+const q=[
+['12 × 8?',['86','96','108'],1],
+['Largest planet?',['Earth','Mars','Jupiter'],2],
+['Capital of Pakistan?',['Islamabad','Lahore','Karachi'],0],
+['Sides of a hexagon?',['5','6','8'],1],
+['144 ÷ 12?',['12','14','16'],0]
+];
+function next(){
+if(k===q.length){
+finish(p,score+' / 5 correct',score*10,2);
+return;
+}
+p.innerHTML=`<small>Question ${k+1}/5</small>
+<h2>${q[k][0]}</h2>`;
+q[k][1].forEach((a,j)=>{
+const b=document.createElement('button');
+b.style.cssText='width:100%;margin:6px 0';
+b.textContent=a;
+b.onclick=()=>{
+if(j===q[k][2])score++;
+k++;next();
+};
+p.appendChild(b);
+});
+}
+next();
+}
+
+function bubble(p){
+let score=0,left=20;
+p.innerHTML=`
+<p>Pop as many bubbles as possible!</p>
+<b id="clock"></b>
+<div class="board" style="grid-template-columns:repeat(5,1fr)"></div>`;
+const board=p.querySelector('.board');
+function fill(){
+board.innerHTML='';
+for(let i=0;i<25;i++){
+const b=document.createElement('button');
+b.className='cell';
+b.textContent=['🔴','🟡','🔵','🟢','🟣'][Math.floor(Math.random()*5)];
+b.onclick=()=>{
+if(!b.textContent)return;
+b.textContent='';
+score++;
+if(score%25===0)fill();
+};
+board.appendChild(b);
+}
+}
+function label(){
+p.querySelector('#clock').textContent=
+'Time: '+left+'s | Score: '+score;
+}
+fill();label();
+timer=setInterval(()=>{
+left--;label();
+if(left<=0)finish(p,score+' bubbles popped',score,1);
+},1000);
+}
+
+function memory(p){
+let a=['🍎','🚀','🐱','⚽','💎','🍉'];
+a=[...a,...a];
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1));
+[a[i],a[j]]=[a[j],a[i]];
+}
+let first=-1,found=new Set(),lock=false;
+const token=session;
+p.innerHTML=`<p>Find matching pairs.</p>
+<div class="board" style="grid-template-columns:repeat(4,1fr)"></div>`;
+const board=p.querySelector('.board');
+const buttons=a.map((v,j)=>{
+const b=document.createElement('button');
+b.className='cell';b.textContent='?';
+board.appendChild(b);
+b.onclick=()=>{
+if(lock||found.has(j)||first===j)return;
+b.textContent=v;
+if(first<0){first=j;return}
+let f=first;first=-1;
+if(a[f]===v){
+found.add(f);found.add(j);
+buttons[f].style.background='#246b59';
+b.style.background='#246b59';
+if(found.size===12)finish(p,'All pairs found!',50,3);
+}else{
+lock=true;
+setTimeout(()=>{
+if(token!==session)return;
+buttons[f].textContent=b.textContent='?';
+lock=false;
+},650);
+}
+};
+return b;
+});
+}
+
+function tic(p){
+let a=Array(9).fill('');
+const lines=[
+[0,1,2],[3,4,5],[6,7,8],
+[0,3,6],[1,4,7],[2,5,8],
+[0,4,8],[2,4,6]
+];
+function win(v){
+return lines.some(l=>l.every(j=>a[j]===v));
+}
+function draw(){
+p.innerHTML=`<p>You are X. Beat the computer.</p>
+<div class="board" style="grid-template-columns:repeat(3,1fr)"></div>`;
+const board=p.querySelector('.board');
+a.forEach((v,j)=>{
+const b=document.createElement('button');
+b.className='cell';b.textContent=v;
+board.appendChild(b);
+b.onclick=()=>{
+if(a[j])return;
+a[j]='X';
+if(win('X'))return finish(p,'You win!',30,4);
+let e=a.map((v,k)=>v?-1:k).filter(k=>k>=0);
+if(!e.length)return finish(p,'Draw!',5,4);
+function find(v){
+return e.find(k=>{
+a[k]=v;let w=win(v);a[k]='';return w;
+});
+}
+let pick=find('O');
+if(pick===undefined)pick=find('X');
+if(pick===undefined)pick=e[Math.floor(Math.random()*e.length)];
+a[pick]='O';
+if(win('O'))return finish(p,'Computer wins',0,4);
+if(a.every(Boolean))return finish(p,'Draw!',5,4);
+draw();
+};
+});
+}
+draw();
+}
+
+function race(p){
+p.innerHTML=`
+<p>Avoid other cars!</p>
+<canvas width="300" height="330"></canvas>
+<div class="controls">
+<button id="left">⬅ Left</button>
+<button id="right">Right ➡</button>
+</div>`;
+let c=p.querySelector('canvas');
+let x=c.getContext('2d');
+let lane=1,obs=[],score=0,t=0;
+p.querySelector('#left').onclick=()=>lane=Math.max(0,lane-1);
+p.querySelector('#right').onclick=()=>lane=Math.min(2,lane+1);
+timer=setInterval(()=>{
+t++;
+if(t%16===1)obs.push({l:Math.floor(Math.random()*3),y:-50});
+x.fillStyle='#303747';x.fillRect(0,0,300,330);
+x.fillStyle='white';
+for(let l of [100,200]){
+for(let y=-50;y<330;y+=50){
+x.fillRect(l-2,y+(t*5)%50,4,25);
+}}
+x.font='42px sans-serif';
+x.textAlign='center';
+x.fillText('🏎️',lane*100+50,302);
+for(let o of obs){
+o.y+=5;
+x.fillText('🚙',o.l*100+50,o.y);
+if(o.l===lane&&o.y>270&&o.y<320){
+return finish(p,'Score: '+score,score,0);
+}}
+obs=obs.filter(o=>{
+if(o.y>350){score++;return false}
+return true;
+});
+x.fillStyle='white';x.font='16px sans-serif';
+x.fillText('Score: '+score,150,22);
+},55);
+}
+
+function snake(p){
+p.innerHTML=`
+<p>Collect apples and avoid walls.</p>
+<canvas width="300" height="300"></canvas>
+<div class="center" style="margin:12px">
+<button data-d="0,-1">⬆</button>
+<div class="controls">
+<button data-d="-1,0">⬅</button>
+<button data-d="0,1">⬇</button>
+<button data-d="1,0">➡</button>
+</div></div>`;
+let x=p.querySelector('canvas').getContext('2d');
+let a=[[7,7],[6,7],[5,7]];
+let d=[1,0],next=d,food=[11,7],score=0;
+p.querySelectorAll('button').forEach(b=>{
+b.onclick=()=>{
+let v=b.dataset.d.split(',').map(Number);
+if(v[0]!==-d[0]||v[1]!==-d[1])next=v;
+};
+});
+timer=setInterval(()=>{
+d=next;
+let h=[a[0][0]+d[0],a[0][1]+d[1]];
+let eat=h[0]===food[0]&&h[1]===food[1];
+if(h.some(v=>v<0||v>=15)||
+a.slice(0,eat?a.length:-1).some(v=>v[0]===h[0]&&v[1]===h[1])){
+return finish(p,'Score: '+score,score*5,5);
+}
+a.unshift(h);
+if(eat){
+score++;
+let free=[];
+for(let i=0;i<15;i++){
+for(let j=0;j<15;j++){
+if(!a.some(v=>v[0]===i&&v[1]===j))free.push([i,j]);
+}}
+if(!free.length)return finish(p,'Perfect game!',score*5,5);
+food=free[Math.floor(Math.random()*free.length)];
+}else a.pop();
+x.fillStyle='#132e25';x.fillRect(0,0,300,300);
+a.forEach((v,i)=>{
+x.fillStyle=i?'#4ade80':'#bef264';
+x.fillRect(v[0]*20+1,v[1]*20+1,18,18);
+});
+x.fillStyle='#fb4444';
+x.beginPath();
+x.arc(food[0]*20+10,food[1]*20+10,8,0,Math.PI*2);
+x.fill();
+},240);
+}
+
+addRewardCoins(0);
+home();
+</script>
+</body>
+</html>
